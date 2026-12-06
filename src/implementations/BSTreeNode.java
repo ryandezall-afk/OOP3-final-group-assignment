@@ -22,6 +22,8 @@ import java.io.Serializable;
  * fields, parameters, and return types are fixed as {@link String} throughout
  * this class and its usages.
  * </p>
+ *
+ * @author Ryan Dezall
  */
 public class BSTreeNode implements Serializable
 {

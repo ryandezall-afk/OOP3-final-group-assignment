@@ -23,6 +23,8 @@ import utilities.*;
  * fields, parameters, and return types are fixed as {@link String} throughout
  * this class and its implementations.
  * </p>
+ *
+ * @author Ryan Dezall
  */
 public class BSTree implements BSTreeADT, Serializable
 {
