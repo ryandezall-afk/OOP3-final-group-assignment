@@ -1,18 +1,14 @@
 package implementations;
 
 import java.io.Serializable;
+import java.util.ArrayList;
+import java.util.NoSuchElementException;
 import utilities.*;
 
 /**
  * A concrete Binary Search Tree (BST) implementation for use in CPRG 304
  * at SAIT.
- * <p>
- * This class implements {@link BSTreeADT} and provides full functionality
- * for all standard BST operations, including insertion, search, removal of
- * minimum and maximum nodes, and three styles of tree traversal via
- * iterators. Elements are ordered using the natural lexicographic ordering
- * of {@link String} via {@link String#compareTo(String)}.
- * </p>
+
  *
  * <p><strong>Design Note – String-Specific Implementation:</strong><br>
  * This class is intentionally designed to store {@link String} elements only.
@@ -24,7 +20,7 @@ import utilities.*;
  * this class and its implementations.
  * </p>
  *
- * @author Ryan Dezall
+ * @author Ryan Dezall, Bao Nguyen
  */
 public class BSTree implements BSTreeADT, Serializable
 {
@@ -310,31 +306,197 @@ public class BSTree implements BSTreeADT, Serializable
 
 	/**
 	 * {@inheritDoc}
+	 * <p>
+	 * The iterator copies every element of this tree into its own list when
+	 * it is created. Adding or removing elements from this tree afterwards
+	 * does not change what the iterator returns.
+	 * </p>
+	 *
+	 * @return a new in-order {@link Iterator} over a snapshot of this tree's
+	 *         elements; never {@code null}
 	 */
 	@Override
 	public Iterator inorderIterator()
 	{
-		// TODO: Person 2 - implement in-order iterator
-		throw new UnsupportedOperationException( "inorderIterator() not yet implemented." );
+		return new InorderIterator( root );
 	}
 
 	/**
 	 * {@inheritDoc}
+	 * <p>
+	 * The iterator copies every element of this tree into its own list when
+	 * it is created. Adding or removing elements from this tree afterwards
+	 * does not change what the iterator returns.
+	 * </p>
+	 *
+	 * @return a new pre-order {@link Iterator} over a snapshot of this tree's
+	 *         elements; never {@code null}
 	 */
 	@Override
 	public Iterator preorderIterator()
 	{
-		// TODO: Person 2 - implement pre-order iterator
-		throw new UnsupportedOperationException( "preorderIterator() not yet implemented." );
+		return new PreorderIterator( root );
 	}
 
 	/**
 	 * {@inheritDoc}
+	 * <p>
+	 * The iterator copies every element of this tree into its own list when
+	 * it is created. Adding or removing elements from this tree afterwards
+	 * does not change what the iterator returns.
+	 * </p>
+	 *
+	 * @return a new post-order {@link Iterator} over a snapshot of this tree's
+	 *         elements; never {@code null}
 	 */
 	@Override
 	public Iterator postorderIterator()
 	{
-		// TODO: Person 2 - implement post-order iterator
-		throw new UnsupportedOperationException( "postorderIterator() not yet implemented." );
+		return new PostorderIterator( root );
+	}
+
+	/**
+	 * Base class for the three BST iterators.
+	 * <p>
+	 * Each iterator holds its own snapshot of the tree's elements, stored in
+	 * traversal order. The subclass constructors fill this snapshot, so the
+	 * copy is made when the iterator is created. The iterator then reads only
+	 * from the snapshot and never from the original tree. Because
+	 * {@link String} objects are immutable, copying them into a new list is a
+	 * full deep copy: later calls to {@code add()}, {@code removeMin()},
+	 * {@code removeMax()} or {@code clear()} on the tree do not affect an
+	 * active iterator.
+	 * </p>
+	 */
+	private static abstract class BSTreeIterator implements Iterator
+	{
+		/** Snapshot of the tree's elements, in traversal order. */
+		protected final ArrayList<String> elements = new ArrayList<>();
+
+		/** Index of the next element in {@link #elements} to return. */
+		private int position = 0;
+
+		/**
+		 * Returns {@code true} if the snapshot has at least one more element
+		 * to return.
+		 *
+		 * @return {@code true} if more elements remain; {@code false} otherwise
+		 */
+		@Override
+		public boolean hasNext()
+		{
+			return position < elements.size();
+		}
+
+		/**
+		 * Returns the next element from the snapshot and moves forward by one.
+		 *
+		 * @return the next {@link String} element in traversal order
+		 * @throws NoSuchElementException if no elements remain
+		 */
+		@Override
+		public String next() throws NoSuchElementException
+		{
+			if ( !hasNext() )
+			{
+				throw new NoSuchElementException( "No more elements in the iteration." );
+			}
+			return elements.get( position++ );
+		}
+	}
+
+	/**
+	 * Iterator that returns the tree's elements in in-order sequence
+	 * (left, root, right), which is ascending lexicographic order.
+	 */
+	private static class InorderIterator extends BSTreeIterator
+	{
+		/**
+		 * Creates an in-order iterator by copying the tree's elements into
+		 * this iterator's snapshot.
+		 */
+		InorderIterator( BSTreeNode root )
+		{
+			copyInorder( root );
+		}
+
+		/**
+		 * Recursively adds the elements of the subtree rooted at {@code node}
+		 * to the snapshot in in-order sequence (left, root, right).
+		 */
+		private void copyInorder( BSTreeNode node )
+		{
+			if ( node == null )
+			{
+				return;
+			}
+			copyInorder( node.getLeft() );
+			elements.add( node.getElement() );
+			copyInorder( node.getRight() );
+		}
+	}
+
+	/**
+	 * Iterator that returns the tree's elements in pre-order sequence
+	 * (root, left, right).
+	 */
+	private static class PreorderIterator extends BSTreeIterator
+	{
+		/**
+		 * Creates a pre-order iterator by copying the tree's elements into
+		 * this iterator's snapshot.
+		 */
+		PreorderIterator( BSTreeNode root )
+		{
+			copyPreorder( root );
+		}
+
+		/**
+		 * Recursively adds the elements of the subtree rooted at {@code node}
+		 * to the snapshot in pre-order sequence (root, left, right).
+		 */
+		private void copyPreorder( BSTreeNode node )
+		{
+			if ( node == null )
+			{
+				return;
+			}
+			elements.add( node.getElement() );
+			copyPreorder( node.getLeft() );
+			copyPreorder( node.getRight() );
+		}
+	}
+
+	/**
+	 * Iterator that returns the tree's elements in post-order sequence
+	 * (left, right, root).
+	 */
+	private static class PostorderIterator extends BSTreeIterator
+	{
+		/**
+		 * Creates a post-order iterator by copying the tree's elements into
+		 * this iterator's snapshot.
+		 *
+		 */
+		PostorderIterator( BSTreeNode root )
+		{
+			copyPostorder( root );
+		}
+
+		/**
+		 * Recursively adds the elements of the subtree rooted at {@code node}
+		 * to the snapshot in post-order sequence (left, right, root).
+		 *
+		 */
+		private void copyPostorder( BSTreeNode node )
+		{
+			if ( node == null )
+			{
+				return;
+			}
+			copyPostorder( node.getLeft() );
+			copyPostorder( node.getRight() );
+			elements.add( node.getElement() );
+		}
 	}
 }
